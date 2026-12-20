@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AntOS — Organic-Tech WebOS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.45);
+      --dock-scale: 1;
+      --chitin-opacity: 0.78;
+      --window-bg: rgba(255, 255, 255, 0.84);
+      --window-header: rgba(245, 240, 232, 0.9);
+      --window-border: rgba(120, 80, 30, 0.22);
+      --text-main: #1c1917;
+      --text-muted: #57534e;
+      --sidebar-bg: rgba(242, 235, 224, 0.75);
+      --card-bg: rgba(255, 255, 255, 0.7);
+      --input-bg: rgba(255, 255, 255, 0.9);
+    }
+
+    body.dark-mode {
+      --window-bg: rgba(28, 22, 18, 0.88);
+      --window-header: rgba(42, 33, 26, 0.92);
+      --window-border: rgba(245, 158, 11, 0.22);
+      --text-main: #f5f5f4;
+      --text-muted: #a8a29e;
+      --sidebar-bg: rgba(34, 26, 20, 0.82);
+      --card-bg: rgba(46, 36, 28, 0.78);
+      --input-bg: rgba(24, 18, 14, 0.88);
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    input, textarea, .selectable { user-select: text; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+    }
+
+    /* Wallpapers */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      transition: background 0.5s ease;
+    }
+
+    .wp-amber {
+      background:
+        radial-gradient(circle at 20% 25%, rgba(251, 191, 36, 0.45), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(180, 83, 9, 0.5), transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(120, 53, 15, 0.35), transparent 65%),
+        linear-gradient(135deg, #2b180a 0%, #4d2a12 40%, #1d2618 100%);
+    }
+    .wp-forest {
+      background:
+        radial-gradient(circle at 15% 80%, rgba(34, 197, 94, 0.3), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.28), transparent 45%),
+        linear-gradient(145deg, #0d1f14 0%, #193322 50%, #261f12 100%);
+    }
+    .wp-colony {
+      background:
+        repeating-linear-gradient(60deg, rgba(245, 158, 11, 0.04) 0px, rgba(245, 158, 11, 0.04) 2px, transparent 2px, transparent 28px),
+        repeating-linear-gradient(-60deg, rgba(245, 158, 11, 0.04) 0px, rgba(245, 158, 11, 0.04) 2px, transparent 2px, transparent 28px),
+        radial-gradient(circle at 50% 35%, #5c2d0e 0%, #2a1406 60%, #120903 100%);
+    }
+    .wp-dawn {
+      background:
+        radial-gradient(circle at 70% 25%, rgba(254, 215, 170, 0.5), transparent 45%),
+        radial-gradient(circle at 25% 70%, rgba(234, 88, 12, 0.4), transparent 50%),
+        linear-gradient(160deg, #431407 0%, #7c2d12 45%, #d97706 100%);
+    }
+
+    /* Subtle hex/tunnel overlay */
+    #desktop::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 220, 160, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.5;
+    }
+
+    /* Top Menu Bar */
+    #menubar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: rgba(24, 16, 10, 0.55);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 200, 120, 0.14);
+      color: #fafaf9;
+      font-size: 12.5px;
+    }
+
+    .menu-item {
+      padding: 2px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.15); }
+
+    /* Ant-Themed Floating Dock */
+    #dock-container {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8800;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+    }
+    #dock-container.autohide {
+      transform: translate(-50%, 82%);
+      opacity: 0.35;
+    }
+    #dock-container.autohide:hover {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    #dock {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 7px 14px 10px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(48, 32, 18, var(--chitin-opacity)) 0%, rgba(22, 14, 8, calc(var(--chitin-opacity) + 0.14)) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(245, 158, 11, 0.32);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 215, 140, 0.25),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.4);
+      position: relative;
+    }
+    /* Chitin segment lines on dock */
+    #dock::before, #dock::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      width: 14px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.35);
+    }
+    #dock::before { left: 10px; }
+    #dock::after { right: 10px; }
+
+    .dock-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      width: calc(48px * var(--dock-scale));
+      height: calc(48px * var(--dock-scale));
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), margin 0.2s ease;
+    }
+    .dock-item:hover {
+      transform: translateY(-10px) scale(1.22);
+      margin: 0 6px;
+    }
+    .dock-icon {
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(255, 220, 160, 0.22);
+      overflow: hidden;
+    }
+    .dock-dot {
+      position: absolute;
+      bottom: -6px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .dock-item.running .dock-dot { opacity: 1; }
+    .dock-tooltip {
+      position: absolute;
+      top: -34px;
+      background: rgba(24, 16, 10, 0.9);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.15s ease;
+    }
+    .dock-item:hover .dock-tooltip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: calc(36px * var(--dock-scale));
+      background: linear-gradient(180deg, transparent, rgba(245, 158, 11, 0.45), transparent);
+      margin: 0 4px 6px;
+    }
+
+    /* Windows */
+    .os-window {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      background: var(--window-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--window-border);
+      border-radius: 14px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.2) inset;
+      overflow: hidden;
+      min-width: 320px;
+      min-height: 220px;
+      animation: winOpen 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      color: var(--text-main);
+    }
+    .os-window.minimized {
+      display: none;
+    }
+    .os-window.focused {
+      box-shadow: 0 28px 75px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .os-window.maximized {
+      top: 28px !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: calc(100% - 28px) !important;
+      border-radius: 0;
+    }
+
+    @keyframes winOpen {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .win-header {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--window-header);
+      border-bottom: 1px solid var(--window-border);
+      cursor: grab;
+      flex-shrink: 0;
+    }
+    .win-header:active { cursor: grabbing; }
+
+    .traffic-lights { display: flex; gap: 7px; align-items: center; }
+    .tl-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: 700;
+      color: rgba(0,0,0,0);
+      transition: filter 0.15s, color 0.15s;
+    }
+    .traffic-lights:hover .tl-btn { color: rgba(0,0,0,0.65); }
+    .tl-close { background: #ff5f57; border: 1px solid #e0443e; }
+    .tl-min { background: #febc2e; border: 1px solid #d89e24; }
+    .tl-max { background: #28c840; border: 1px solid #1aab29; }
+
+    .win-body {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      z-index: 20;
+    }
+
+    /* Terminal Styling */
+    .terminal-body {
+      background: rgba(16, 12, 9, 0.94);
+      color: #bef264;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 12px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    .term-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fef3c7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      flex: 1;
+      min-width: 60px;
+    }
+
+    /* Spotlight */
+    #spotlight-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      z-index: 9500;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 14vh;
+    }
+    #spotlight-box {
+      width: min(560px, 92vw);
+      background: rgba(34, 24, 16, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 16px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      color: #fafaf9;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(180, 130, 70, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.6); }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 38px;
+      right: 14px;
+      z-index: 9800;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: rgba(28, 20, 14, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fef3c7;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      animation: toastIn 0.25s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Boot Splash */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: radial-gradient(circle at center, #2d180a 0%, #0d0703 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fef3c7;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #boot-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-bar {
+      width: 220px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 22px;
+    }
+    .boot-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      border-radius: 99px;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Dropdown menus */
+    .dropdown-menu {
+      position: fixed;
+      top: 28px;
+      min-width: 190px;
+      background: rgba(28, 20, 14, 0.94);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+      z-index: 9600;
+      color: #fafaf9;
+      font-size: 12.5px;
+      display: none;
+    }
+    .dropdown-menu.open { display: block; }
+    .dd-item {
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dd-item:hover { background: var(--accent); color: #1c1917; font-weight: 500; }
+    .dd-sep { height: 1px; background: rgba(255,255,255,0.12); margin: 4px 6px; }
+  </style>
+</head>
+<body>
+
+  <!-- Boot Screen -->
+  <div id="boot-screen">
+    <svg width="78" height="78" viewBox="0 0 64 64" fill="none">
+      <circle cx="32" cy="32" r="30" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.5"/>
+      <ellipse cx="32" cy="43" rx="9" ry="11" fill="#f59e0b"/>
+      <ellipse cx="32" cy="29" rx="6" ry="7" fill="#fbbf24"/>
+      <circle cx="32" cy="18" r="5.5" fill="#fde68a"/>
+      <path d="M29 14 L23 8 M35 14 L41 8" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M26 27 L15 22 M38 27 L49 22 M25 32 L13 33 M39 32 L51 33 M26 39 L15 47 M38 39 L49 47" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div style="margin-top: 14px; font-size: 20px; font-weight: 600; letter-spacing: 0.08em;">AntOS</div>
+    <div style="font-size: 11px; opacity: 0.7; margin-top: 2px;">Colony Kernel v2.6</div>
+    <div class="boot-bar"><div class="boot-fill" id="boot-fill"></div></div>
+  </div>
+
+  <!-- Desktop -->
+  <div id="desktop" class="wp-amber">
+    <!-- Desktop Shortcut Icons -->
+    <div id="desktop-icons" class="absolute top-12 left-4 flex flex-col gap-5 z-10">
+      <div class="flex flex-col items-center w-20 cursor-pointer group" ondblclick="openApp('finder', { path: '/System' })">
+        <div class="w-12 h-12 rounded-xl bg-amber-900/50 border border-amber-400/30 backdrop-blur flex items-center justify-center shadow-lg group-hover:scale-105 transition">
+          <span class="text-2xl">🐜</span>
+        </div>
+        <span class="text-[11px] text-amber-50 font-medium mt-1 drop-shadow px-1.5 rounded bg-black/30">AntOS Root</span>
+      </div>
+      <div class="flex flex-col items-center w-20 cursor-pointer group" ondblclick="openApp('finder', { path: '/Users/ant/Documents' })">
+        <div class="w-12 h-12 rounded-xl bg-amber-800/50 border border-amber-400/30 backdrop-blur flex items-center justify-center shadow-lg group-hover:scale-105 transition">
+          <span class="text-2xl">📁</span>
+        </div>
+        <span class="text-[11px] text-amber-50 font-medium mt-1 drop-shadow px-1.5 rounded bg-black/30">Documents</span>
+      </div>
+      <div class="flex flex-col items-center w-20 cursor-pointer group" ondblclick="openApp('terminal')">
+        <div class="w-12 h-12 rounded-xl bg-stone-900/80 border border-lime-400/40 backdrop-blur flex items-center justify-center shadow-lg group-hover:scale-105 transition">
+          <span class="text-lime-400 font-mono font-bold text-lg">&gt;_</span>
+        </div>
+        <span class="text-[11px] text-amber-50 font-medium mt-1 drop-shadow px-1.5 rounded bg-black/30">antsh</span>
+      </div>
+    </div>
+
+    <!-- Windows Layer -->
+    <div id="windows-layer" class="absolute inset-0 pointer-events-none" style="top:28px;"></div>
+  </div>
+
+  <!-- Top Menu Bar -->
+  <div id="menubar">
+    <div class="flex items-center gap-1">
+      <div class="menu-item flex items-center gap-1.5 font-semibold" onclick="toggleMenu('ant-menu', event)">
+        <svg width="14" height="14" viewBox="0 0 64 64" fill="none">
+          <ellipse cx="32" cy="43" rx="9" ry="11" fill="#f59e0b"/>
+          <ellipse cx="32" cy="29" rx="6" ry="7" fill="#fbbf24"/>
+          <circle cx="32" cy="18" r="5.5" fill="#fde68a"/>
+          <path d="M29 14 L23 8 M35 14 L41 8 M26 27 L15 22 M38 27 L49 22 M25 32 L13 33 M39 32 L51 33 M26 39 L15 47 M38 39 L49 47" stroke="#fde68a" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span id="menubar-app-name" class="text-amber-300">AntOS</span>
+      </div>
+      <div class="menu-item hidden sm:block" onclick="openApp('finder')">File</div>
+      <div class="menu-item hidden sm:block" onclick="openSpotlight()">Edit</div>
+      <div class="menu-item hidden sm:block" onclick="toggleDarkMode()">View</div>
+      <div class="menu-item hidden md:block" onclick="openApp('terminal')">Shell</div>
+      <div class="menu-item hidden md:block" onclick="openApp('settings')">System</div>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs">
+      <button class="menu-item flex items-center gap-1" onclick="openSpotlight()" title="Spotlight (Cmd+K)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+      <div class="hidden sm:flex items-center gap-1 opacity-90" title="ColonyNet Wi-Fi">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+      </div>
+      <div class="hidden sm:flex items-center gap-1 opacity-90" title="Battery 98%">
+        <span>98%</span>
+        <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="19" height="10" rx="2"/><rect x="3" y="4" width="14" height="6" rx="1" fill="#f59e0b" stroke="none"/><path d="M22 5v4"/></svg>
+      </div>
+      <div class="menu-item font-medium tabular-nums" id="live-clock">--:--</div>
+    </div>
+  </div>
+
+  <!-- AntOS Dropdown Menu -->
+  <div id="ant-menu" class="dropdown-menu" style="left: 10px;">
+    <div class="dd-item" onclick="openApp('settings', {tab:'about'}); closeMenus();">About AntOS</div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="openApp('settings'); closeMenus();">System Settings…</div>
+    <div class="dd-item" onclick="openApp('appstore'); closeMenus();">Ant Store…</div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="showToast('AntOS entered colony sleep mode 🌙'); closeMenus();">Sleep</div>
+    <div class="dd-item" onclick="location.reload()">Restart AntOS…</div>
+  </div>
+
+  <!-- Ant-Themed Floating Dock -->
+  <div id="dock-container">
+    <div id="dock">
+      <!-- Finder -->
+      <div class="dock-item" data-app="finder" onclick="openApp('finder')">
+        <span class="dock-tooltip">Finder</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #fbbf24, #b45309);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1c1917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><circle cx="12" cy="13" r="2"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- TextEdit -->
+      <div class="dock-item" data-app="textedit" onclick="openApp('textedit')">
+        <span class="dock-tooltip">TextEdit</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #fef3c7, #d97706);">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1c1917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- Terminal -->
+      <div class="dock-item" data-app="terminal" onclick="openApp('terminal')">
+        <span class="dock-tooltip">Terminal (antsh)</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #292524, #0c0a09);">
+          <span class="font-mono font-bold text-lime-400 text-lg">&gt;_</span>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- Browser -->
+      <div class="dock-item" data-app="browser" onclick="openApp('browser')">
+        <span class="dock-tooltip">AntWeb Browser</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #38bdf8, #0369a1);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="rgba(255,255,255,0.3)"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- Gaming App -->
+      <div class="dock-item" data-app="arcade" onclick="openApp('arcade')">
+        <span class="dock-tooltip">Ant Arcade</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #a855f7, #581c87);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="#fff"/><circle cx="17.5" cy="13" r="1" fill="#fff"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- App Store -->
+      <div class="dock-item" data-app="appstore" onclick="openApp('appstore')">
+        <span class="dock-tooltip">Ant Store</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #22c55e, #15803d);">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <!-- Settings -->
+      <div class="dock-item" data-app="settings" onclick="openApp('settings')">
+        <span class="dock-tooltip">System Settings</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #78716c, #292524);">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+        <span class="dock-dot"></span>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Trash -->
+      <div class="dock-item" data-app="trash" onclick="openApp('finder', { path: '/Users/ant/.Trash' })">
+        <span class="dock-tooltip">Colony Waste Bin</span>
+        <div class="dock-icon" style="background: linear-gradient(145deg, #57534e, #1c1917);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d6d3d1" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotlight Search -->
+  <div id="spotlight-overlay" onclick="if(event.target===this) closeSpotlight()">
+    <div id="spotlight-box">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-amber-500/20">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="spotlight-input" type="text" placeholder="Spotlight Search — apps, internal files, commands..." class="bg-transparent outline-none flex-1 text-base text-amber-50 placeholder-stone-400" oninput="renderSpotlight(this.value)" />
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-stone-300">ESC</span>
+      </div>
+      <div id="spotlight-results" class="max-h-72 overflow-y-auto p-2 flex flex-col gap-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. VIRTUAL FILESYSTEM (Shared between Finder & Terminal)
+     *************************************************************************/
+    const vfs = {
+      '/': { type: 'dir', children: ['System', 'Applications', 'bin', 'etc', 'Users'] },
+      '/System': { type: 'dir', children: ['Library', 'Applications'] },
+      '/System/Library': { type: 'dir', children: ['CoreServices'] },
+      '/System/Library/CoreServices': { type: 'dir', children: ['AntKernel.sys', 'ColonyBoot.plist', 'SystemVersion.plist'] },
+      '/System/Library/CoreServices/AntKernel.sys': {
+        type: 'file',
+        content: '# AntOS Darwin Colony Kernel v2.6.0\nBUILD=26C104\nARCH=arm64-colony\nSCHEDULER=PheromoneFairQueue\nMEMORY_POOL=16384MB\nSTATUS=HEALTHY\n'
+      },
+      '/System/Library/CoreServices/ColonyBoot.plist': {
+        type: 'file',
+        content: '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n  <dict>\n    <key>BootVolume</key><string>/dev/ant0s1</string>\n    <key>Theme</key><string>ChitinAmber</string>\n    <key>EnableHUD</key><true/>\n  </dict>\n</plist>'
+      },
+      '/System/Library/CoreServices/SystemVersion.plist': {
+        type: 'file',
+        content: '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n  <dict>\n    <key>ProductName</key><string>AntOS</string>\n    <key>ProductVersion</key><string>2.6</string>\n    <key>ProductBuildVersion</key><string>26C104</string>\n  </dict>\n</plist>'
+      },
+      '/System/Applications': { type: 'dir', children: ['Finder.app', 'TextEdit.app', 'Terminal.app', 'AntWeb.app', 'AntArcade.app', 'AntStore.app', 'Settings.app'] },
+      '/System/Applications/Finder.app': { type: 'app', appId: 'finder', content: 'AntOS Internal File Manager' },
+      '/System/Applications/TextEdit.app': { type: 'app', appId: 'textedit', content: 'AntOS Text & Code Editor' },
+      '/System/Applications/Terminal.app': { type: 'app', appId: 'terminal', content: 'antsh POSIX-like Shell' },
+      '/System/Applications/AntWeb.app': { type: 'app', appId: 'browser', content: 'AntWeb Colony Browser' },
+      '/System/Applications/AntArcade.app': { type: 'app', appId: 'arcade', content: 'Ant Arcade Mini-Game Hub' },
+      '/System/Applications/AntStore.app': { type: 'app', appId: 'appstore', content: 'Ant Store App Marketplace' },
+      '/System/Applications/Settings.app': { type: 'app', appId: 'settings', content: 'System Settings & Preferences' },
+      '/Applications': { type: 'dir', children: ['Finder.app', 'TextEdit.app', 'Terminal.app', 'AntWeb.app', 'AntArcade.app', 'AntStore.app', 'Settings.app'] },
+      '/Applications/Finder.app': { type: 'app', appId: 'finder' },
+      '/Applications/TextEdit.app': { type: 'app', appId: 'textedit' },
+      '/Applications/Terminal.app': { type: 'app', appId: 'terminal' },
+      '/Applications/AntWeb.app': { type: 'app', appId: 'browser' },
+      '/Applications/AntArcade.app': { type: 'app', appId: 'arcade' },
+      '/Applications/AntStore.app': { type: 'app', appId: 'appstore' },
+      '/Applications/Settings.app': { type: 'app', appId: 'settings' },
+      '/bin': { type: 'dir', children: ['antsh', 'ls', 'cat', 'mkdir', 'rm', 'neofetch'] },
+      '/bin/antsh': { type: 'file', content: '#!/bin/antsh\n# AntOS Interactive Shell v2.6\necho "Welcome to antsh!"\n' },
+      '/bin/ls': { type: 'file', content: '[ELF/ARM64] Built-in directory lister for AntOS VFS' },
+      '/bin/cat': { type: 'file', content: '[ELF/ARM64] Concatenate and print files' },
+      '/bin/mkdir': { type: 'file', content: '[ELF/ARM64] Create directories in virtual filesystem' },
+      '/bin/rm': { type: 'file', content: '[ELF/ARM64] Remove files or empty directories' },
+      '/bin/neofetch': { type: 'file', content: '[Script] Displays AntOS ASCII ant logo and specs' },
+      '/etc': { type: 'dir', children: ['colony.conf', 'hosts', 'motd'] },
+      '/etc/colony.conf': {
+        type: 'file',
+        content: '# Global Colony Configuration\nCOLONY_NAME=GoldenAnthill\nMAX_WORKERS=4096\nDOCK_STYLE=chitin-amber\nAUTO_CLEAN_TRASH=false\n'
+      },
+      '/etc/hosts': { type: 'file', content: '127.0.0.1 localhost\n127.0.0.1 antos.local\n10.0.0.1 queen.colony\n' },
+      '/etc/motd': { type: 'file', content: 'Welcome to AntOS 2.6 (GoldenQueen). Type "help" for commands.\n' },
+      '/Users': { type: 'dir', children: ['ant'] },
+      '/Users/ant': { type: 'dir', children: ['Desktop', 'Documents', 'Downloads', '.ant_profile', '.Trash'] },
+      '/Users/ant/Desktop': { type: 'dir', children: ['welcome.txt'] },
+      '/Users/ant/Desktop/welcome.txt': {
+        type: 'file',
+        content: 'Welcome to AntOS!\n\nTips:\n- Press Cmd+K (or Ctrl+K) to open Spotlight.\n- Open Finder and click "AntOS Root" to inspect internal OS files.\n- Toggle hidden files with Cmd+Shift+. or the toolbar button.\n- Use Terminal (antsh) to interact with this exact same filesystem!'
+      },
+      '/Users/ant/Documents': { type: 'dir', children: ['readme.txt', 'colony_notes.md'] },
+      '/Users/ant/Documents/readme.txt': {
+        type: 'file',
+        content: 'AntOS Readme\n============\nThis file lives inside the virtual filesystem.\nAny edits or new files created in Finder appear immediately in Terminal, and vice versa!'
+      },
+      '/Users/ant/Documents/colony_notes.md': {
+        type: 'file',
+        content: '# Colony Roadmap\n- [x] Build chitin-themed dock\n- [x] Integrate antsh terminal with VFS\n- [x] Add Ant Arcade mini-games\n- [ ] Gather 10,000 golden crumbs'
+      },
+      '/Users/ant/Downloads': { type: 'dir', children: ['ant_blueprint.txt'] },
+      '/Users/ant/Downloads/ant_blueprint.txt': {
+        type: 'file',
+        content: 'Tunnel Depth: 42m\nFood Chamber: Sector B\nQueen Quarters: Sector A (Protected)\n'
+      },
+      '/Users/ant/.ant_profile': {
+        type: 'file',
+        content: 'export USER="ant"\nexport HOME="/Users/ant"\nexport SHELL="/bin/antsh"\nexport PROMPT="ant@AntOS %~ % "\n'
+      },
+      '/Users/ant/.Trash': { type: 'dir', children: [] }
+    };
+
+    function joinPath(base, name) {
+      if (base === '/') return '/' + name;
+      return base.replace(/\/+$/, '') + '/' + name;
+    }
+    function resolvePath(cwd, target) {
+      if (!target || target === '~') return '/Users/ant';
+      let raw = target.startsWith('/') ? target : (target.startsWith('~/') ? '/Users/ant/' + target.slice(2) : joinPath(cwd, target));
+      const parts = raw.split('/').filter(Boolean);
+      const stack = [];
+      for (const p of parts) {
+        if (p === '.') continue;
+        if (p === '..') stack.pop();
+        else stack.push(p);
+      }
+      return '/' + stack.join('/');
+    }
+
+    /*************************************************************************
+     * 2. WINDOW MANAGER & STATE
+     *************************************************************************/
+    let zCounter = 100;
+    const windows = {}; // id -> { el, appId, minimized, maximized }
+    const appMeta = {
+      finder: { title: 'Finder', w: 760, h: 480 },
+      textedit: { title: 'TextEdit', w: 680, h: 460 },
+      terminal: { title: 'Terminal — antsh', w: 660, h: 420 },
+      browser: { title: 'AntWeb', w: 820, h: 520 },
+      arcade: { title: 'Ant Arcade', w: 780, h: 560 },
+      appstore: { title: 'Ant Store', w: 780, h: 520 },
+      settings: { title: 'System Settings', w: 680, h: 460 },
+      viewer: { title: 'File Inspector', w: 500, h: 380 }
+    };
+
+    const installedStoreApps = new Set(['finder', 'textedit', 'terminal', 'browser', 'arcade', 'appstore', 'settings']);
+    function showToast(msg) {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2800);
+    }
+
+    function updateDockIndicators() {
+      document.querySelectorAll('.dock-item').forEach(el => {
+        const app = el.dataset.app;
+        const isRunning = Object.values(windows).some(w => w.appId === app);
+        el.classList.toggle('running', isRunning);
+      });
+    }
+
+    function focusWindow(winId) {
+      Object.values(windows).forEach(w => w.el.classList.remove('focused'));
+      const win = windows[winId];
+      if (!win) return;
+      win.el.style.zIndex = ++zCounter;
+      win.el.classList.add('focused');
+      document.getElementById('menubar-app-name').textContent = appMeta[win.appId]?.title || 'AntOS';
+    }
+
+    function closeWindow(winId) {
+      const win = windows[winId];
+      if (!win) return;
+      if (win.appId === 'arcade' && window.stopArcadeGames) window.stopArcadeGames();
+      win.el.remove();
+      delete windows[winId];
+      updateDockIndicators();
+      const remaining = Object.keys(windows);
+      if (remaining.length) focusWindow(remaining[remaining.length - 1]);
+      else document.getElementById('menubar-app-name').textContent = 'AntOS';
+    }
+
+    function minimizeWindow(winId) {
+      const win = windows[winId];
+      if (!win) return;
+      win.minimized = true;
+      win.el.classList.add('minimized');
+    }
+
+    function maximizeWindow(winId) {
+      const win = windows[winId];
+      if (!win) return;
+      win.maximized = !win.maximized;
+      win.el.classList.toggle('maximized', win.maximized);
+    }
+
+    function openApp(appId, opts = {}) {
+      // Reuse single instance except for viewer & textedit
+      if (appId !== 'viewer' && appId !== 'textedit') {
+        const existingId = Object.keys(windows).find(id => windows[id].appId === appId);
+        if (existingId) {
+          const w = windows[existingId];
+          w.minimized = false;
+          w.el.classList.remove('minimized');
+          focusWindow(existingId);
+          if (appId === 'finder' && opts.path) {
+            renderFinder(existingId, opts.path);
+          }
+          if (appId === 'settings' && opts.tab) {
+            renderSettings(existingId, opts.tab);
+          }
+          return existingId;
+        }
+      }
+      if (appId === 'textedit' && opts.path) {
+        const existingTe = Object.keys(windows).find(id => windows[id].appId === 'textedit' && textEditState[id]?.path === opts.path);
+        if (existingTe) {
+          windows[existingTe].minimized = false;
+          windows[existingTe].el.classList.remove('minimized');
+          focusWindow(existingTe);
+          return existingTe;
+        }
+      }
+
+      const meta = appMeta[appId] || { title: appId, w: 600, h: 420 };
+      const winId = 'win-' + appId + '-' + Date.now();
+      const offset = (Object.keys(windows).length % 6) * 26;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const w = Math.min(meta.w, vw - 24);
+      const h = Math.min(meta.h, vh - 110);
+      const left = Math.max(12, Math.min(vw - w - 12, (vw - w) / 2 + offset - 30));
+      const top = Math.max(10, Math.min(vh - h - 90, 28 + offset));
+
+      const el = document.createElement('div');
+      el.className = 'os-window pointer-events-auto';
+      el.id = winId;
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+      el.style.zIndex = ++zCounter;
+
+      el.innerHTML = `
+        <div class="win-header" onmousedown="startDrag(event, '${winId}')">
+          <div class="traffic-lights">
+            <div class="tl-btn tl-close" onclick="event.stopPropagation(); closeWindow('${winId}')" title="Close">×</div>
+            <div class="tl-btn tl-min" onclick="event.stopPropagation(); minimizeWindow('${winId}')" title="Minimize">−</div>
+            <div class="tl-btn tl-max" onclick="event.stopPropagation(); maximizeWindow('${winId}')" title="Maximize">+</div>
+          </div>
+          <div class="text-xs font-semibold opacity-85 truncate px-2">${opts.title || meta.title}</div>
+          <div class="w-12"></div>
+        </div>
+        <div class="win-body" id="${winId}-body"></div>
+        <div class="resize-handle" onmousedown="startResize(event, '${winId}')"></div>
+      `;
+      el.addEventListener('mousedown', () => focusWindow(winId));
+      document.getElementById('windows-layer').appendChild(el);
+      windows[winId] = { el, appId, minimized: false, maximized: false };
+      focusWindow(winId);
+      updateDockIndicators();
+
+      if (appId === 'finder') initFinder(winId, opts.path || '/Users/ant');
+      else if (appId === 'textedit') initTextEdit(winId, opts.path || null);
+      else if (appId === 'terminal') initTerminal(winId);
+      else if (appId === 'browser') initBrowser(winId);
+      else if (appId === 'arcade') initArcade(winId);
+      else if (appId === 'appstore') initAppStore(winId);
+      else if (appId === 'settings') initSettings(winId, opts.tab || 'appearance');
+      else if (appId === 'viewer') initViewer(winId, opts.path);
+
+      return winId;
+    }
+
+    // Drag & Resize
+    let dragState = null;
+    function startDrag(e, winId) {
+      if (e.target.classList.contains('tl-btn')) return;
+      const win = windows[winId];
+      if (!win || win.maximized) return;
+      focusWindow(winId);
+      dragState = {
+        type: 'drag',
+        winId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: parseFloat(win.el.style.left),
+        origTop: parseFloat(win.el.style.top)
+      };
+    }
+    function startResize(e, winId) {
+      e.stopPropagation();
+      const win = windows[winId];
+      if (!win || win.maximized) return;
+      focusWindow(winId);
+      dragState = {
+        type: 'resize',
+        winId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origW: parseFloat(win.el.style.width),
+        origH: parseFloat(win.el.style.height)
+      };
+    }
+    window.addEventListener('mousemove', e => {
+      if (!dragState) return;
+      const win = windows[dragState.winId];
+      if (!win) return;
+      if (dragState.type === 'drag') {
+        win.el.style.left = (dragState.origLeft + e.clientX - dragState.startX) + 'px';
+        win.el.style.top = Math.max(0, dragState.origTop + e.clientY - dragState.startY) + 'px';
+      } else {
+        win.el.style.width = Math.max(320, dragState.origW + e.clientX - dragState.startX) + 'px';
+        win.el.style.height = Math.max(220, dragState.origH + e.clientY - dragState.startY) + 'px';
+      }
+    });
+    window.addEventListener('mouseup', () => { dragState = null; });
+
+    /*************************************************************************
+     * 3. APP: FINDER (Internal OS Files + VFS + Enter to Open)
+     *************************************************************************/
+    const finderState = {};
+    function initFinder(winId, startPath) {
+      finderState[winId] = { path: startPath, history: [startPath], histIdx: 0, view: 'grid', showHidden: false, selected: null };
+      renderFinder(winId, startPath, false);
+    }
+
+    function renderFinder(winId, newPath, pushHist = true) {
+      const st = finderState[winId];
+      if (!st) return;
+      if (newPath && vfs[newPath] && vfs[newPath].type === 'dir') {
+        st.path = newPath;
+        st.selected = null;
+        if (pushHist) {
+          st.history = st.history.slice(0, st.histIdx + 1);
+          st.history.push(newPath);
+          st.histIdx = st.history.length - 1;
+        }
+      }
+      const node = vfs[st.path];
+      const items = (node?.children || []).filter(name => st.showHidden || !name.startsWith('.'));
+      if (st.selected && !items.includes(st.selected)) st.selected = items[0] || null;
+      const body = document.getElementById(winId + '-body');
+      if (!body) return;
+
+      const favs = [
+        { label: 'Desktop', path: '/Users/ant/Desktop', icon: '🖥️' },
+        { label: 'Applications', path: '/Applications', icon: '📦' },
+        { label: 'Documents', path: '/Users/ant/Documents', icon: '📄' },
+        { label: 'Downloads', path: '/Users/ant/Downloads', icon: '⬇️' },
+        { label: 'Home (ant)', path: '/Users/ant', icon: '🏠' },
+      ];
+      const internal = [
+        { label: 'AntOS Root /', path: '/', icon: '🐜' },
+        { label: 'CoreServices', path: '/System/Library/CoreServices', icon: '⚙️' },
+        { label: '/bin', path: '/bin', icon: '💻' },
+        { label: '/etc', path: '/etc', icon: '🔧' },
+        { label: 'Waste Bin', path: '/Users/ant/.Trash', icon: '🗑️' },
+      ];
+
+      const parts = st.path === '/' ? [] : st.path.split('/').filter(Boolean);
+      const crumbs = `<span class="cursor-pointer hover:text-amber-500" onclick="renderFinder('${winId}', '/')">/</span>` +
+        parts.map((p, i) => {
+          const cp = '/' + parts.slice(0, i + 1).join('/');
+          return ` <span class="opacity-40">›</span> <span class="cursor-pointer hover:text-amber-500" onclick="renderFinder('${winId}', '${cp}')">${p}</span>`;
+        }).join('');
+
+      body.innerHTML = `
+        <div class="flex h-full outline-none" tabindex="0" id="${winId}-finder-root" onkeydown="finderKeyDown(event, '${winId}')">
+          <div class="w-44 shrink-0 p-2.5 border-r border-amber-900/15 overflow-y-auto" style="background: var(--sidebar-bg);">
+            <div class="text-[10px] font-bold uppercase tracking-wider opacity-55 px-2 mb-1">Favorites</div>
+            ${favs.map(f => `<div class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer transition ${st.path===f.path ? 'bg-amber-500/25 font-semibold text-amber-700 dark:text-amber-300' : 'hover:bg-black/5'}" onclick="renderFinder('${winId}', '${f.path}')"><span>${f.icon}</span><span class="truncate">${f.label}</span></div>`).join('')}
+            <div class="text-[10px] font-bold uppercase tracking-wider opacity-55 px-2 mt-4 mb-1">AntOS Internal</div>
+            ${internal.map(f => `<div class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer transition ${st.path===f.path ? 'bg-amber-500/25 font-semibold text-amber-700 dark:text-amber-300' : 'hover:bg-black/5'}" onclick="renderFinder('${winId}', '${f.path}')"><span>${f.icon}</span><span class="truncate">${f.label}</span></div>`).join('')}
+          </div>
+          <div class="flex-1 flex flex-col min-w-0">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-amber-900/15 flex-wrap">
+              <div class="flex items-center gap-1">
+                <button class="px-2 py-1 rounded bg-black/5 hover:bg-black/10 text-xs" onclick="finderNav('${winId}', -1)">◀</button>
+                <button class="px-2 py-1 rounded bg-black/5 hover:bg-black/10 text-xs" onclick="finderNav('${winId}', 1)">▶</button>
+                <div class="text-xs ml-2 px-2 py-1 rounded bg-black/5 truncate max-w-[220px]">${crumbs}</div>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button class="px-2 py-1 rounded border border-amber-500/30 hover:bg-amber-500/20" onclick="finderNewItem('${winId}', 'dir')">+ Folder</button>
+                <button class="px-2 py-1 rounded border border-amber-500/30 hover:bg-amber-500/20" onclick="finderNewItem('${winId}', 'file')">+ File</button>
+                <button class="px-2 py-1 rounded ${st.showHidden ? 'bg-amber-500 text-stone-900 font-semibold' : 'bg-black/5'}" onclick="finderToggleHidden('${winId}')" title="Cmd+Shift+.">.*</button>
+                <button class="px-2 py-1 rounded bg-black/5 hover:bg-black/10" onclick="finderToggleView('${winId}')">${st.view==='grid'?'☰':'⊞'}</button>
+              </div>
+            </div>
+            <div class="flex-1 p-3 overflow-y-auto">
+              ${items.length === 0 ? `<div class="h-full flex items-center justify-center text-xs opacity-50">Folder is empty</div>` :
+                st.view === 'grid' ? `
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                  ${items.map(name => {
+                    const fp = joinPath(st.path, name);
+                    const n = vfs[fp];
+                    const isSel = st.selected === name;
+                    const icon = n?.type === 'dir' ? '📁' : (n?.type === 'app' ? '📦' : (name.endsWith('.sys') ? '⚙️' : (name.startsWith('.') ? '👁️' : '📄')));
+                    return `<div class="flex flex-col items-center p-2 rounded-xl cursor-pointer transition text-center border ${isSel ? 'bg-amber-500/30 border-amber-400/70 ring-1 ring-amber-400' : 'border-transparent hover:bg-amber-500/15'}" data-finder-item="${name}" onclick="finderSelect('${winId}', '${name}')" ondblclick="finderOpen('${winId}', '${fp}')">
+                      <span class="text-3xl mb-1">${icon}</span>
+                      <span class="text-[11px] break-all leading-tight ${name.startsWith('.')?'opacity-65':''}">${name}</span>
+                    </div>`;
+                  }).join('')}
+                </div>` : `
+                <div class="flex flex-col divide-y divide-black/5">
+                  ${items.map(name => {
+                    const fp = joinPath(st.path, name);
+                    const n = vfs[fp];
+                    const isSel = st.selected === name;
+                    const icon = n?.type === 'dir' ? '📁' : (n?.type === 'app' ? '📦' : '📄');
+                    return `<div class="flex items-center justify-between px-2.5 py-2 rounded-lg cursor-pointer text-xs border ${isSel ? 'bg-amber-500/30 border-amber-400/70' : 'border-transparent hover:bg-amber-500/15'}" data-finder-item="${name}" onclick="finderSelect('${winId}', '${name}')" ondblclick="finderOpen('${winId}', '${fp}')">
+                      <div class="flex items-center gap-2"><span>${icon}</span><span class="font-medium">${name}</span></div>
+                      <span class="opacity-50 uppercase text-[10px]">${n?.type || 'item'}</span>
+                    </div>`;
+                  }).join('')}
+                </div>`
+              }
+            </div>
+            <div class="px-3 py-1 text-[10.5px] opacity-60 border-t border-amber-900/15 flex justify-between">
+              <span>${items.length} item(s)${st.selected ? ' · Selected: ' + st.selected + ' (Enter to open)' : ' · Click or use Arrows + Enter'}</span>
+              <span>${st.path}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      const rootEl = document.getElementById(winId + '-finder-root');
+      if (rootEl && windows[winId]?.el.classList.contains('focused')) rootEl.focus({ preventScroll: true });
+    }
+
+    function finderSelect(winId, name) {
+      const st = finderState[winId];
+      if (!st) return;
+      st.selected = name;
+      renderFinder(winId, null, false);
+    }
+
+    function finderKeyDown(e, winId) {
+      const st = finderState[winId];
+      if (!st) return;
+      const items = (vfs[st.path]?.children || []).filter(name => st.showHidden || !name.startsWith('.'));
+      if (!items.length) return;
+      let idx = items.indexOf(st.selected);
+      if (e.key === 'Enter' && st.selected) {
+        e.preventDefault();
+        finderOpen(winId, joinPath(st.path, st.selected));
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
+        e.preventDefault();
+        st.selected = items[(idx + 1) % items.length];
+        renderFinder(winId, null, false);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
+        e.preventDefault();
+        st.selected = items[(idx - 1 + items.length) % items.length];
+        renderFinder(winId, null, false);
+      } else if (e.key === 'Backspace' && st.path !== '/') {
+        e.preventDefault();
+        const parent = st.path.slice(0, st.path.lastIndexOf('/')) || '/';
+        renderFinder(winId, parent);
+      }
+    }
+
+    function finderNav(winId, dir) {
+      const st = finderState[winId];
+      const next = st.histIdx + dir;
+      if (next >= 0 && next < st.history.length) {
+        st.histIdx = next;
+        renderFinder(winId, st.history[next], false);
+      }
+    }
+    function finderToggleHidden(winId) {
+      finderState[winId].showHidden = !finderState[winId].showHidden;
+      renderFinder(winId, null, false);
+    }
+    function finderToggleView(winId) {
+      finderState[winId].view = finderState[winId].view === 'grid' ? 'list' : 'grid';
+      renderFinder(winId, null, false);
+    }
+    function finderOpen(winId, fp) {
+      const node = vfs[fp];
+      if (!node) return;
+      if (node.type === 'dir') renderFinder(winId, fp);
+      else if (node.type === 'app' && node.appId) openApp(node.appId);
+      else openApp('textedit', { path: fp, title: 'TextEdit — ' + fp.split('/').pop() });
+    }
+    function finderNewItem(winId, type) {
+      const st = finderState[winId];
+      const base = type === 'dir' ? 'NewFolder' : 'note.txt';
+      let name = base, idx = 1;
+      while (vfs[joinPath(st.path, name)]) {
+        name = type === 'dir' ? `NewFolder_${idx++}` : `note_${idx++}.txt`;
+      }
+      const fp = joinPath(st.path, name);
+      vfs[fp] = type === 'dir' ? { type: 'dir', children: [] } : { type: 'file', content: `Created in AntOS Finder at ${new Date().toLocaleTimeString()}\n` };
+      vfs[st.path].children.push(name);
+      renderFinder(winId, null, false);
+      showToast(`Created ${type}: ${name}`);
+    }
+
+    // File Viewer / Editor
+    function initViewer(winId, fp) {
+      const node = vfs[fp];
+      const body = document.getElementById(winId + '-body');
+      if (!node || !body) return;
+      body.innerHTML = `
+        <div class="flex flex-col h-full p-3 gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono opacity-70 truncate">${fp}</span>
+            <button class="px-3 py-1 rounded bg-amber-500 text-stone-900 font-semibold hover:bg-amber-400" onclick="saveFile('${winId}', '${fp}')">Save</button>
+          </div>
+          <textarea id="${winId}-ta" class="flex-1 w-full rounded-lg p-3 font-mono text-xs outline-none border border-amber-500/30 selectable" style="background: var(--input-bg); color: var(--text-main);">${node.content || ''}</textarea>
+        </div>
+      `;
+    }
+    function saveFile(winId, fp) {
+      const ta = document.getElementById(winId + '-ta');
+      if (ta && vfs[fp]) {
+        vfs[fp].content = ta.value;
+        showToast('Saved ' + fp);
+      }
+    }
+
+    /*************************************************************************
+     * 3B. APP: TEXTEDIT (macOS-style VFS Text & Code Editor)
+     *************************************************************************/
+    const textEditState = {};
+
+    function initTextEdit(winId, filePath = null) {
+      const content = filePath && vfs[filePath]?.type === 'file' ? (vfs[filePath].content || '') : '';
+      textEditState[winId] = { path: filePath, content, mono: true, fontSize: 13, pickerOpen: false };
+      renderTextEdit(winId);
+    }
+
+    function renderTextEdit(winId) {
+      const st = textEditState[winId];
+      const body = document.getElementById(winId + '-body');
+      if (!st || !body) return;
+
+      const titleText = st.path ? st.path : 'Untitled Document';
+      const filesList = Object.keys(vfs).filter(p => vfs[p].type === 'file').sort();
+
+      body.innerHTML = `
+        <div class="flex flex-col h-full relative" onkeydown="textEditKeyDown(event, '${winId}')">
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-amber-900/15 flex-wrap text-xs" style="background: var(--window-header);">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button class="px-2.5 py-1 rounded bg-black/5 hover:bg-amber-500/20 font-medium" onclick="textEditNew('${winId}')">New</button>
+              <button class="px-2.5 py-1 rounded bg-black/5 hover:bg-amber-500/20 font-medium" onclick="textEditTogglePicker('${winId}')">Open…</button>
+              <button class="px-2.5 py-1 rounded bg-amber-500 text-stone-900 font-semibold hover:bg-amber-400" onclick="textEditSave('${winId}')" title="Cmd+S / Ctrl+S">Save</button>
+              <button class="px-2.5 py-1 rounded border border-amber-500/35 hover:bg-amber-500/20" onclick="textEditSaveAs('${winId}')">Save As…</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="px-2 py-1 rounded ${st.mono ? 'bg-amber-500/25 text-amber-600 dark:text-amber-300 font-semibold' : 'bg-black/5'}" onclick="textEditToggleMono('${winId}')" title="Toggle Monospace">Mono</button>
+              <button class="px-2 py-1 rounded bg-black/5 hover:bg-black/10" onclick="textEditFontSize('${winId}', -1)">A-</button>
+              <span class="text-[10.5px] opacity-65 w-7 text-center">${st.fontSize}px</span>
+              <button class="px-2 py-1 rounded bg-black/5 hover:bg-black/10" onclick="textEditFontSize('${winId}', 1)">A+</button>
+            </div>
+          </div>
+          <div class="px-3 py-1 text-[10.5px] font-mono opacity-65 border-b border-amber-900/10 flex justify-between truncate" style="background: var(--sidebar-bg);">
+            <span class="truncate">${titleText}</span>
+            <span>Cmd+S to save</span>
+          </div>
+          <textarea id="${winId}-te-area" class="flex-1 w-full p-4 outline-none resize-none selectable leading-relaxed" style="background: var(--input-bg); color: var(--text-main); font-family: ${st.mono ? "'JetBrains Mono', monospace" : "'Inter', sans-serif"}; font-size: ${st.fontSize}px;" oninput="textEditOnInput('${winId}', this.value)" placeholder="Start typing in AntOS TextEdit...">${st.content.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>
+          <div class="px-3 py-1 text-[10.5px] opacity-65 border-t border-amber-900/15 flex justify-between" id="${winId}-te-stats"></div>
+
+          ${st.pickerOpen ? `
+          <div class="absolute inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="w-full max-w-md rounded-2xl border border-amber-500/35 shadow-2xl overflow-hidden flex flex-col max-h-[80%]" style="background: var(--window-bg);">
+              <div class="flex items-center justify-between px-4 py-2.5 border-b border-amber-500/20" style="background: var(--window-header);">
+                <span class="text-xs font-bold">Open File from Virtual Filesystem</span>
+                <button class="text-xs px-2 py-0.5 rounded bg-black/10 hover:bg-black/20" onclick="textEditTogglePicker('${winId}')">Close</button>
+              </div>
+              <div class="p-2 overflow-y-auto flex-1 space-y-1">
+                ${filesList.map(fp => `
+                  <div class="px-3 py-2 rounded-lg hover:bg-amber-500/25 cursor-pointer flex items-center justify-between text-xs" onclick="textEditOpenFile('${winId}', '${fp}')">
+                    <span class="font-medium truncate">📄 ${fp.split('/').pop()}</span>
+                    <span class="opacity-55 font-mono text-[10px] ml-2 truncate">${fp}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>` : ''}
+        </div>
+      `;
+      updateTextEditStats(winId);
+      const ta = document.getElementById(winId + '-te-area');
+      if (ta && !st.pickerOpen) ta.focus();
+    }
+
+    function textEditOnInput(winId, val) {
+      const st = textEditState[winId];
+      if (!st) return;
+      st.content = val;
+      updateTextEditStats(winId);
+    }
+
+    function updateTextEditStats(winId) {
+      const st = textEditState[winId];
+      const el = document.getElementById(winId + '-te-stats');
+      if (!st || !el) return;
+      const text = st.content || '';
+      const chars = text.length;
+      const lines = text ? text.split('\n').length : 1;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      el.innerHTML = `<span>Lines: ${lines} · Words: ${words} · Chars: ${chars}</span><span>${st.path ? 'Connected to VFS' : 'Unsaved buffer'}</span>`;
+    }
+
+    function textEditNew(winId) {
+      const st = textEditState[winId];
+      if (!st) return;
+      st.path = null;
+      st.content = '';
+      renderTextEdit(winId);
+    }
+
+    function textEditTogglePicker(winId) {
+      const st = textEditState[winId];
+      if (!st) return;
+      st.pickerOpen = !st.pickerOpen;
+      renderTextEdit(winId);
+    }
+
+    function textEditOpenFile(winId, fp) {
+      const st = textEditState[winId];
+      if (!st || !vfs[fp]) return;
+      st.path = fp;
+      st.content = vfs[fp].content || '';
+      st.pickerOpen = false;
+      renderTextEdit(winId);
+    }
+
+    function textEditSave(winId) {
+      const st = textEditState[winId];
+      if (!st) return;
+      if (!st.path) {
+        textEditSaveAs(winId);
+        return;
+      }
+      if (!vfs[st.path]) vfs[st.path] = { type: 'file', content: '' };
+      vfs[st.path].content = st.content;
+      showToast('Saved to VFS: ' + st.path);
+      updateTextEditStats(winId);
+    }
+
+    function textEditSaveAs(winId) {
+      const st = textEditState[winId];
+      if (!st) return;
+      const defaultPath = st.path || '/Users/ant/Documents/untitled.txt';
+      const target = prompt('Save As (VFS path):', defaultPath);
+      if (!target) return;
+      const norm = resolvePath('/Users/ant/Documents', target.trim());
+      const parent = norm.slice(0, norm.lastIndexOf('/')) || '/';
+      const name = norm.split('/').pop();
+      if (!vfs[parent] || vfs[parent].type !== 'dir') {
+        showToast('Parent folder does not exist: ' + parent);
+        return;
+      }
+      vfs[norm] = { type: 'file', content: st.content };
+      if (!vfs[parent].children.includes(name)) vfs[parent].children.push(name);
+      st.path = norm;
+      renderTextEdit(winId);
+      showToast('Saved As: ' + norm);
+    }
+
+    function textEditToggleMono(winId) {
+      const st = textEditState[winId];
+      if (!st) return;
+      st.mono = !st.mono;
+      renderTextEdit(winId);
+    }
+
+    function textEditFontSize(winId, delta) {
+      const st = textEditState[winId];
+      if (!st) return;
+      st.fontSize = Math.max(10, Math.min(24, st.fontSize + delta));
+      renderTextEdit(winId);
+    }
+
+    function textEditKeyDown(e, winId) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        textEditSave(winId);
+      }
+    }
+
+    /*************************************************************************
+     * 4. APP: TERMINAL (antsh)
+     *************************************************************************/
+    const termState = { cwd: '/Users/ant', history: [], histIdx: 0 };
+
+    function initTerminal(winId) {
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="terminal-body" id="${winId}-term" onclick="document.getElementById('${winId}-in')?.focus()">
+          <div id="${winId}-out">
+            <div class="text-amber-300">AntOS Darwin Colony Shell — antsh v2.6</div>
+            <div class="text-stone-400 mb-2">Type <span class="text-lime-300">help</span> for macOS/UNIX commands or <span class="text-lime-300">neofetch</span> for specs.</div>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-amber-400 shrink-0" id="${winId}-prompt">ant@AntOS ~ %</span>
+            <input id="${winId}-in" class="term-input" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+      `;
+      const input = document.getElementById(winId + '-in');
+      input.focus();
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const cmd = input.value.trim();
+          input.value = '';
+          runTermCmd(winId, cmd);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (termState.histIdx > 0) {
+            termState.histIdx--;
+            input.value = termState.history[termState.histIdx] || '';
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (termState.histIdx < termState.history.length - 1) {
+            termState.histIdx++;
+            input.value = termState.history[termState.histIdx] || '';
+          } else {
+            termState.histIdx = termState.history.length;
+            input.value = '';
+          }
+        }
+      });
+    }
+
+    function runTermCmd(winId, raw) {
+      const out = document.getElementById(winId + '-out');
+      const promptEl = document.getElementById(winId + '-prompt');
+      const shortCwd = termState.cwd.replace('/Users/ant', '~');
+      const line = document.createElement('div');
+      line.innerHTML = `<span class="text-amber-400">ant@AntOS ${shortCwd} %</span> <span class="text-stone-100">${raw}</span>`;
+      out.appendChild(line);
+
+      if (!raw) return;
+      termState.history.push(raw);
+      termState.histIdx = termState.history.length;
+
+      const args = raw.split(/\s+/);
+      const cmd = args[0];
+      let res = '';
+
+      if (cmd === 'clear') {
+        out.innerHTML = '';
+        return;
+      } else if (cmd === 'help') {
+        res = `Available antsh commands:
+  ls [-la]     List directory contents (use -la for internal dotfiles)
+  cd <dir>     Change directory
+  pwd          Print working directory
+  cat <file>   Print file contents
+  mkdir <dir>  Create a directory
+  touch <file> Create an empty file
+  rm <target>  Remove a file or directory
+  echo <text>  Print text
+  whoami       Current user
+  uname [-a]   Kernel info
+  sw_vers      AntOS version info
+  neofetch     Display AntOS ASCII logo & specs
+  date         Current date & time
+  open <app>   Launch app (finder, browser, arcade, appstore, settings)
+  clear        Clear terminal`;
+      } else if (cmd === 'pwd') {
+        res = termState.cwd;
+      } else if (cmd === 'whoami') {
+        res = 'ant';
+      } else if (cmd === 'date') {
+        res = new Date().toString();
+      } else if (cmd === 'uname') {
+        res = 'AntOS Darwin Kernel v2.6.0 GoldenQueen arm64';
+      } else if (cmd === 'sw_vers') {
+        res = 'ProductName:    AntOS\nProductVersion: 2.6\nBuildVersion:   26C104';
+      } else if (cmd === 'neofetch') {
+        res = `
+<span class="text-amber-400">      \\  /      </span>  <span class="text-amber-300 font-bold">ant@AntOS</span>
+<span class="text-amber-400">      (oo)      </span>  -----------
+<span class="text-amber-400">   ---(  )---   </span>  OS: AntOS 2.6 (GoldenQueen)
+<span class="text-amber-400">    / (__) \\    </span>  Kernel: Darwin Colony v2.6.0
+<span class="text-amber-400">   /  (__)  \\   </span>  Shell: /bin/antsh
+<span class="text-amber-400">      /  \\      </span>  CPU: Queen M4-Colony (16-core)
+                  Memory: 4.2GB / 16GB`;
+      } else if (cmd === 'ls') {
+        const showAll = args.some(a => a.includes('a'));
+        const node = vfs[termState.cwd];
+        if (node && node.type === 'dir') {
+          const list = node.children.filter(c => showAll || !c.startsWith('.'));
+          res = list.map(name => {
+            const n = vfs[joinPath(termState.cwd, name)];
+            return n?.type === 'dir' ? `<span class="text-amber-300 font-semibold">${name}/</span>` : name;
+          }).join('  ');
+        }
+      } else if (cmd === 'cd') {
+        const target = resolvePath(termState.cwd, args[1] || '~');
+        if (vfs[target] && vfs[target].type === 'dir') {
+          termState.cwd = target;
+          promptEl.textContent = `ant@AntOS ${target.replace('/Users/ant', '~')} %`;
+        } else {
+          res = `cd: no such directory: ${args[1]}`;
+        }
+      } else if (cmd === 'cat') {
+        const target = resolvePath(termState.cwd, args[1]);
+        if (vfs[target] && vfs[target].type === 'file') res = vfs[target].content;
+        else res = `cat: ${args[1]}: No such file`;
+      } else if (cmd === 'mkdir') {
+        if (!args[1]) res = 'usage: mkdir <dir>';
+        else {
+          const fp = resolvePath(termState.cwd, args[1]);
+          const parent = fp.slice(0, fp.lastIndexOf('/')) || '/';
+          const name = fp.split('/').pop();
+          if (vfs[parent] && !vfs[fp]) {
+            vfs[fp] = { type: 'dir', children: [] };
+            vfs[parent].children.push(name);
+            res = '';
+          } else res = `mkdir: cannot create ${args[1]}`;
+        }
+      } else if (cmd === 'touch') {
+        if (!args[1]) res = 'usage: touch <file>';
+        else {
+          const fp = resolvePath(termState.cwd, args[1]);
+          const parent = fp.slice(0, fp.lastIndexOf('/')) || '/';
+          const name = fp.split('/').pop();
+          if (vfs[parent] && !vfs[fp]) {
+            vfs[fp] = { type: 'file', content: '' };
+            vfs[parent].children.push(name);
+          }
+        }
+      } else if (cmd === 'rm') {
+        if (!args[1]) res = 'usage: rm <target>';
+        else {
+          const fp = resolvePath(termState.cwd, args[1]);
+          const parent = fp.slice(0, fp.lastIndexOf('/')) || '/';
+          const name = fp.split('/').pop();
+          if (vfs[fp] && vfs[parent]) {
+            delete vfs[fp];
+            vfs[parent].children = vfs[parent].children.filter(c => c !== name);
+          } else res = `rm: ${args[1]}: No such file`;
+        }
+      } else if (cmd === 'echo') {
+        res = args.slice(1).join(' ');
+      } else if (cmd === 'open') {
+        const target = args[1] || '';
+        const lower = target.toLowerCase();
+        const fp = resolvePath(termState.cwd, target);
+        if (appMeta[lower]) {
+          openApp(lower);
+          res = `Launching ${appMeta[lower].title}...`;
+        } else if (vfs[fp] && vfs[fp].type === 'file') {
+          openApp('textedit', { path: fp, title: 'TextEdit — ' + fp.split('/').pop() });
+          res = `Opening ${fp} in TextEdit...`;
+        } else if (vfs[fp] && vfs[fp].type === 'dir') {
+          openApp('finder', { path: fp });
+          res = `Opening ${fp} in Finder...`;
+        } else {
+          res = `open: app or file not found (${target})`;
+        }
+      } else {
+        res = `antsh: command not found: ${cmd}`;
+      }
+
+      if (res) {
+        const r = document.createElement('pre');
+        r.className = 'whitespace-pre-wrap text-lime-200 font-mono text-xs my-1';
+        r.innerHTML = res;
+        out.appendChild(r);
+      }
+      const term = document.getElementById(winId + '-term');
+      term.scrollTop = term.scrollHeight;
+    }
+
+    /*************************************************************************
+     * 5. APP: BROWSER (AntWeb)
+     *************************************************************************/
+    function initBrowser(winId) {
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="flex flex-col h-full">
+          <div class="flex items-center gap-2 px-3 py-2 border-b border-amber-900/15" style="background: var(--window-header);">
+            <button class="px-2 py-1 rounded bg-black/5 text-xs" onclick="loadBrowserPage('${winId}', 'antos://home')">🏠</button>
+            <input id="${winId}-url" type="text" value="antos://home" class="flex-1 px-3 py-1 rounded-full text-xs outline-none border border-amber-500/25 selectable" style="background: var(--input-bg); color: var(--text-main);" onkeydown="if(event.key==='Enter') loadBrowserPage('${winId}', this.value)" />
+            <button class="px-3 py-1 rounded-full bg-amber-500 text-stone-900 text-xs font-semibold" onclick="loadBrowserPage('${winId}', document.getElementById('${winId}-url').value)">Go</button>
+          </div>
+          <div class="flex items-center gap-3 px-3 py-1 text-[11px] border-b border-amber-900/10 bg-black/5">
+            <span class="cursor-pointer hover:text-amber-500" onclick="loadBrowserPage('${winId}', 'antos://home')">AntSearch</span>
+            <span class="cursor-pointer hover:text-amber-500" onclick="loadBrowserPage('${winId}', 'antos://docs')">AntOS Manual</span>
+            <span class="cursor-pointer hover:text-amber-500" onclick="loadBrowserPage('${winId}', 'antos://news')">Colony News</span>
+          </div>
+          <div id="${winId}-content" class="flex-1 overflow-y-auto p-6"></div>
+        </div>
+      `;
+      loadBrowserPage(winId, 'antos://home');
+    }
+
+    function loadBrowserPage(winId, url) {
+      const input = document.getElementById(winId + '-url');
+      const content = document.getElementById(winId + '-content');
+      if (input) input.value = url;
+      if (!content) return;
+
+      if (url === 'antos://home') {
+        content.innerHTML = `
+          <div class="max-w-lg mx-auto text-center pt-10">
+            <div class="text-5xl mb-3">🐜</div>
+            <h1 class="text-2xl font-bold mb-1">AntSearch</h1>
+            <p class="text-xs opacity-65 mb-6">Explore the Colony Intranet & AntOS Knowledge Base</p>
+            <div class="flex gap-2">
+              <input type="text" placeholder="Search AntOS docs, news..." class="flex-1 px-4 py-2.5 rounded-full text-sm border border-amber-500/30 outline-none selectable" style="background: var(--input-bg);" onkeydown="if(event.key==='Enter') loadBrowserPage('${winId}', 'antos://docs')" />
+              <button class="px-5 py-2.5 rounded-full bg-amber-500 text-stone-900 text-sm font-semibold" onclick="loadBrowserPage('${winId}', 'antos://docs')">Search</button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mt-8 text-xs">
+              <div class="p-3 rounded-xl border border-amber-500/20 cursor-pointer hover:bg-amber-500/10" style="background: var(--card-bg);" onclick="loadBrowserPage('${winId}', 'antos://docs')">📘<div class="mt-1 font-semibold">Manual</div></div>
+              <div class="p-3 rounded-xl border border-amber-500/20 cursor-pointer hover:bg-amber-500/10" style="background: var(--card-bg);" onclick="loadBrowserPage('${winId}', 'antos://news')">📰<div class="mt-1 font-semibold">Colony News</div></div>
+              <div class="p-3 rounded-xl border border-amber-500/20 cursor-pointer hover:bg-amber-500/10" style="background: var(--card-bg);" onclick="openApp('arcade')">🎮<div class="mt-1 font-semibold">Ant Arcade</div></div>
+            </div>
+          </div>
+        `;
+      } else if (url === 'antos://docs') {
+        content.innerHTML = `
+          <div class="max-w-xl mx-auto">
+            <h2 class="text-xl font-bold text-amber-500 mb-3">AntOS 2.6 Official Manual</h2>
+            <p class="text-sm opacity-85 mb-4">AntOS is an organic-tech desktop environment featuring a unified virtual filesystem shared between Finder and Terminal (<code>antsh</code>).</p>
+            <div class="p-4 rounded-xl border border-amber-500/20 text-xs space-y-2" style="background: var(--card-bg);">
+              <div><strong>Spotlight:</strong> Press <code>Cmd+K</code> or <code>Ctrl+K</code></div>
+              <div><strong>Close Window:</strong> Press <code>Cmd+W</code></div>
+              <div><strong>Hidden Files in Finder:</strong> Click <code>.*</code> in toolbar to inspect dotfiles like <code>.ant_profile</code></div>
+              <div><strong>Internal System Files:</strong> Located in <code>/System/Library/CoreServices</code>, <code>/bin</code>, and <code>/etc</code></div>
+            </div>
+          </div>
+        `;
+      } else if (url === 'antos://news') {
+        content.innerHTML = `
+          <div class="max-w-xl mx-auto space-y-4">
+            <h2 class="text-xl font-bold text-amber-500">Colony News Network</h2>
+            <div class="p-4 rounded-xl border border-amber-500/20" style="background: var(--card-bg);">
+              <div class="text-xs text-amber-500 font-semibold">TECH</div>
+              <div class="font-bold mt-0.5">AntOS 2.6 "GoldenQueen" Released</div>
+              <p class="text-xs opacity-75 mt-1">Featuring the new chitin-accented dock, full virtual filesystem, and built-in Ant Arcade.</p>
+            </div>
+            <div class="p-4 rounded-xl border border-amber-500/20" style="background: var(--card-bg);">
+              <div class="text-xs text-emerald-500 font-semibold">COMMUNITY</div>
+              <div class="font-bold mt-0.5">Record Crumb Harvest in Sector B</div>
+              <p class="text-xs opacity-75 mt-1">Worker ants report a 42% boost in golden crumb reserves ahead of winter.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        content.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center p-6">
+            <div class="text-4xl mb-2">🌐</div>
+            <div class="font-semibold">Simulated External Page</div>
+            <p class="text-xs opacity-65 max-w-sm mt-1">Live external sites are sandboxed in offline WebOS mode to prevent blocked iframes. Try <code>antos://home</code>, <code>antos://docs</code>, or <code>antos://news</code>.</p>
+            <button class="mt-4 px-4 py-1.5 rounded-full bg-amber-500 text-stone-900 text-xs font-semibold" onclick="loadBrowserPage('${winId}', 'antos://home')">Back to AntSearch</button>
+          </div>
+        `;
+      }
+    }
+
+    /*************************************************************************
+     * 6. APP: ANT ARCADE (3 Playable Mini-Games)
+     *************************************************************************/
+    let arcadeInterval = null;
+    window.stopArcadeGames = () => { if (arcadeInterval) { clearInterval(arcadeInterval); arcadeInterval = null; } };
+
+    function initArcade(winId) {
+      renderArcadeHub(winId);
+    }
+    function renderArcadeHub(winId) {
+      window.stopArcadeGames();
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="p-5 flex flex-col h-full overflow-y-auto">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-xl font-bold">Ant Arcade</h2>
+              <p class="text-xs opacity-65">Built-in colony mini-games & web clients</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-400 font-semibold">4 Games Ready</span>
+          </div>
+
+          <!-- Featured: Eaglercraft -->
+          <div class="p-4 mb-4 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/50 via-stone-900/70 to-emerald-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-emerald-600/30 border border-emerald-400/40 flex items-center justify-center text-3xl shrink-0">⛏️</div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-base text-amber-200">Eaglercraft</span>
+                  <span class="text-[9.5px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-stone-950 font-bold">Featured</span>
+                </div>
+                <p class="text-xs text-stone-300 mt-0.5">Play browser-based Minecraft directly inside Ant Arcade with fullscreen & fallback controls.</p>
+              </div>
+            </div>
+            <button class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-bold shrink-0 shadow" onclick="startEaglercraft('${winId}')">Launch Client</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+            <div class="p-4 rounded-2xl border border-amber-500/25 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition" style="background: var(--card-bg);" onclick="startSnakeGame('${winId}')">
+              <div><div class="text-4xl mb-2">🐍</div><div class="font-bold">Ant Tunnel Snake</div><p class="text-xs opacity-70 mt-1">Guide the ant to collect golden crumbs. Use arrow keys.</p></div>
+              <button class="mt-4 w-full py-2 rounded-xl bg-amber-500 text-stone-900 text-xs font-bold">Play</button>
+            </div>
+            <div class="p-4 rounded-2xl border border-amber-500/25 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition" style="background: var(--card-bg);" onclick="startCrumbCatcher('${winId}')">
+              <div><div class="text-4xl mb-2">🍪</div><div class="font-bold">Crumb Catcher</div><p class="text-xs opacity-70 mt-1">Move the leaf basket left/right to catch falling sugar crumbs.</p></div>
+              <button class="mt-4 w-full py-2 rounded-xl bg-emerald-500 text-stone-900 text-xs font-bold">Play</button>
+            </div>
+            <div class="p-4 rounded-2xl border border-amber-500/25 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition" style="background: var(--card-bg);" onclick="startColonyClicker('${winId}')">
+              <div><div class="text-4xl mb-2">🐜</div><div class="font-bold">Colony Clicker</div><p class="text-xs opacity-70 mt-1">Tap to gather crumbs and hire worker ants for your hill!</p></div>
+              <button class="mt-4 w-full py-2 rounded-xl bg-purple-500 text-white text-xs font-bold">Play</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function startEaglercraft(winId) {
+      window.stopArcadeGames();
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-stone-950 text-amber-50">
+          <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-amber-500/25 bg-stone-900 text-xs flex-wrap">
+            <div class="flex items-center gap-2">
+              <button class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20" onclick="renderArcadeHub('${winId}')">← Arcade</button>
+              <span class="font-bold text-amber-300">⛏️ Eaglercraft Web Client</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20" onclick="document.getElementById('${winId}-eagler').src='https://eaglercraft.com/'">Reload Client</button>
+              <button class="px-2.5 py-1 rounded bg-amber-500/25 border border-amber-500/40 text-amber-200 hover:bg-amber-500/40" onclick="const el=document.getElementById('${winId}-eagler-wrap'); if(el.requestFullscreen) el.requestFullscreen();">Fullscreen</button>
+              <a href="https://eaglercraft.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-emerald-500 text-stone-950 font-semibold hover:bg-emerald-400">Open in New Tab ↗</a>
+            </div>
+          </div>
+          <div id="${winId}-eagler-wrap" class="flex-1 relative bg-black">
+            <iframe id="${winId}-eagler" src="https://eaglercraft.com/" class="w-full h-full border-0" allow="fullscreen; gamepad; pointer-lock" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"></iframe>
+          </div>
+          <div class="px-3 py-1 text-[10.5px] text-stone-400 bg-stone-900 border-t border-amber-500/15 flex justify-between">
+            <span>If the client stays blank due to X-Frame-Options, click "Open in New Tab ↗".</span>
+            <span>Ant Arcade</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function startSnakeGame(winId) {
+      window.stopArcadeGames();
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full p-3 gap-2">
+          <div class="flex items-center justify-between w-full max-w-[360px] text-xs">
+            <button class="px-2.5 py-1 rounded bg-black/10" onclick="renderArcadeHub('${winId}')">← Back</button>
+            <span class="font-bold">Score: <span id="snake-score">0</span></span>
+          </div>
+          <canvas id="snake-canvas" width="360" height="360" class="rounded-xl border-2 border-amber-500/40 bg-stone-950"></canvas>
+          <div class="text-[11px] opacity-65">Use Arrow Keys to steer the ant</div>
+        </div>
+      `;
+      const canvas = document.getElementById('snake-canvas');
+      const ctx = canvas.getContext('2d');
+      const size = 18;
+      let snake = [{x: 9, y: 9}], dir = {x: 1, y: 0}, food = {x: 14, y: 9}, score = 0;
+
+      const keyHandler = e => {
+        if (e.key === 'ArrowUp' && dir.y === 0) dir = {x:0,y:-1};
+        if (e.key === 'ArrowDown' && dir.y === 0) dir = {x:0,y:1};
+        if (e.key === 'ArrowLeft' && dir.x === 0) dir = {x:-1,y:0};
+        if (e.key === 'ArrowRight' && dir.x === 0) dir = {x:1,y:0};
+      };
+      window.addEventListener('keydown', keyHandler);
+
+      arcadeInterval = setInterval(() => {
+        if (!document.getElementById('snake-canvas')) {
+          window.removeEventListener('keydown', keyHandler);
+          window.stopArcadeGames();
+          return;
+        }
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        if (head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20 || snake.some(s => s.x===head.x && s.y===head.y)) {
+          snake = [{x:9,y:9}]; dir = {x:1,y:0}; score = 0;
+          document.getElementById('snake-score').textContent = 0;
+          return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+          score += 10;
+          document.getElementById('snake-score').textContent = score;
+          food = {x: Math.floor(Math.random()*20), y: Math.floor(Math.random()*20)};
+        } else snake.pop();
+
+        ctx.fillStyle = '#140d07';
+        ctx.fillRect(0, 0, 360, 360);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(food.x*size + 9, food.y*size + 9, 6, 0, Math.PI*2); ctx.fill();
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? '#f59e0b' : '#a3e635';
+          ctx.fillRect(s.x*size + 1, s.y*size + 1, size - 2, size - 2);
+        });
+      }, 115);
+    }
+
+    function startCrumbCatcher(winId) {
+      window.stopArcadeGames();
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full p-3 gap-2">
+          <div class="flex items-center justify-between w-full max-w-[360px] text-xs">
+            <button class="px-2.5 py-1 rounded bg-black/10" onclick="renderArcadeHub('${winId}')">← Back</button>
+            <span class="font-bold">Crumbs: <span id="cc-score">0</span></span>
+          </div>
+          <canvas id="cc-canvas" width="360" height="340" class="rounded-xl border-2 border-emerald-500/40 bg-stone-950"></canvas>
+          <div class="text-[11px] opacity-65">Move mouse over canvas to catch crumbs</div>
+        </div>
+      `;
+      const canvas = document.getElementById('cc-canvas');
+      const ctx = canvas.getContext('2d');
+      let basketX = 150, score = 0;
+      const drops = [];
+      canvas.addEventListener('mousemove', e => {
+        const rect = canvas.getBoundingClientRect();
+        basketX = Math.max(0, Math.min(300, e.clientX - rect.left - 30));
+      });
+      arcadeInterval = setInterval(() => {
+        if (!document.getElementById('cc-canvas')) { window.stopArcadeGames(); return; }
+        if (Math.random() < 0.08) drops.push({x: Math.random()*340 + 10, y: 0, s: 3 + Math.random()*2});
+        ctx.fillStyle = '#0f1712';
+        ctx.fillRect(0, 0, 360, 340);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(basketX, 312, 60, 14);
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          d.y += d.s;
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI*2); ctx.fill();
+          if (d.y > 304 && d.y < 328 && d.x > basketX && d.x < basketX + 60) {
+            score++; document.getElementById('cc-score').textContent = score;
+            drops.splice(i, 1);
+          } else if (d.y > 350) drops.splice(i, 1);
+        }
+      }, 30);
+    }
+
+    let clickerCrumbs = 0, clickerWorkers = 0;
+    function startColonyClicker(winId) {
+      window.stopArcadeGames();
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full p-5 gap-4 text-center">
+          <div class="w-full flex justify-start"><button class="px-2.5 py-1 rounded bg-black/10 text-xs" onclick="renderArcadeHub('${winId}')">← Back</button></div>
+          <div class="text-3xl font-bold text-amber-500"><span id="clk-count">${clickerCrumbs}</span> Crumbs</div>
+          <div class="text-xs opacity-70">Workers: <span id="clk-workers">${clickerWorkers}</span> (+${clickerWorkers}/sec)</div>
+          <button class="w-32 h-32 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 text-5xl shadow-xl active:scale-95 transition border-4 border-amber-200/50" onclick="clickerCrumbs++; document.getElementById('clk-count').textContent=clickerCrumbs;">🐜</button>
+          <button class="px-5 py-2 rounded-xl bg-emerald-500 text-stone-900 font-bold text-xs" onclick="if(clickerCrumbs>=15){clickerCrumbs-=15; clickerWorkers++; document.getElementById('clk-count').textContent=clickerCrumbs; document.getElementById('clk-workers').textContent=clickerWorkers;} else showToast('Need 15 crumbs!');">Hire Worker Ant (15 Crumbs)</button>
+        </div>
+      `;
+      arcadeInterval = setInterval(() => {
+        if (!document.getElementById('clk-count')) { window.stopArcadeGames(); return; }
+        clickerCrumbs += clickerWorkers;
+        document.getElementById('clk-count').textContent = clickerCrumbs;
+      }, 1000);
+    }
+
+    /*************************************************************************
+     * 7. APP: APP STORE (Ant Store)
+     *************************************************************************/
+    const storeCatalog = [
+      { id: 'notes', name: 'Pheromone Notes', cat: 'Productivity', icon: '📝', desc: 'Quick colony note-taking app.' },
+      { id: 'calc', name: 'HexCalc', cat: 'Utilities', icon: '🧮', desc: 'Minimalist amber calculator.' },
+      { id: 'music', name: 'Queen Beats', cat: 'Entertainment', icon: '🎵', desc: 'Lo-fi anthill soundscapes.' },
+      { id: 'weather', name: 'Soil Weather', cat: 'Utilities', icon: '🌤️', desc: 'Surface temp & humidity tracker.' },
+    ];
+    function initAppStore(winId) {
+      const body = document.getElementById(winId + '-body');
+      body.innerHTML = `
+        <div class="p-5 overflow-y-auto h-full">
+          <div class="p-5 rounded-2xl bg-gradient-to-r from-amber-600 to-emerald-700 text-white mb-5 shadow-lg">
+            <div class="text-[10px] uppercase tracking-widest opacity-80">Featured Collection</div>
+            <div class="text-2xl font-bold mt-1">Ant Store</div>
+            <p class="text-xs opacity-90 mt-1">Install apps directly into /Applications inside Finder.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${storeCatalog.map(a => {
+              const inst = installedStoreApps.has(a.id);
+              return `<div class="p-3.5 rounded-xl border border-amber-500/20 flex items-center justify-between gap-3" style="background: var(--card-bg);">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-black/10 flex items-center justify-center text-2xl">${a.icon}</div>
+                  <div>
+                    <div class="font-bold text-sm">${a.name}</div>
+                    <div class="text-[11px] opacity-65">${a.cat} · ${a.desc}</div>
+                  </div>
+                </div>
+                <button id="store-btn-${a.id}" class="px-3.5 py-1.5 rounded-full text-xs font-bold ${inst ? 'bg-black/10' : 'bg-amber-500 text-stone-900'}" onclick="installStoreApp('${a.id}', '${a.name}')">${inst ? 'Installed' : 'Get'}</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function installStoreApp(id, name) {
+      if (installedStoreApps.has(id)) return;
+      const btn = document.getElementById('store-btn-' + id);
+      if (btn) btn.textContent = 'Installing…';
+      setTimeout(() => {
+        installedStoreApps.add(id);
+        const appFile = name.replace(/\s+/g, '') + '.app';
+        vfs['/Applications/' + appFile] = { type: 'file', content: `Installed from Ant Store: ${name}\nStatus: Ready` };
+        if (!vfs['/Applications'].children.includes(appFile)) vfs['/Applications'].children.push(appFile);
+        if (btn) { btn.textContent = 'Installed'; btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-black/10'; }
+        showToast(`${name} installed to /Applications!`);
+      }, 650);
+    }
+
+    /*************************************************************************
+     * 8. APP: SETTINGS (System Settings)
+     *************************************************************************/
+    function initSettings(winId, tab = 'appearance') {
+      renderSettings(winId, tab);
+    }
+    function renderSettings(winId, tab) {
+      const body = document.getElementById(winId + '-body');
+      const tabs = [
+        { id: 'appearance', label: 'Appearance', icon: '🎨' },
+        { id: 'wallpaper', label: 'Wallpaper', icon: '🖼️' },
+        { id: 'dock', label: 'Dock & Taskbar', icon: '➖' },
+        { id: 'about', label: 'About AntOS', icon: '🐜' },
+      ];
+      let content = '';
+      if (tab === 'appearance') {
+        content = `
+          <h3 class="text-base font-bold mb-3">Appearance</h3>
+          <div class="p-4 rounded-xl border border-amber-500/20 space-y-4" style="background: var(--card-bg);">
+            <div class="flex items-center justify-between">
+              <div><div class="text-sm font-semibold">Theme Mode</div><div class="text-xs opacity-65">Switch between Light & Dark chitin</div></div>
+              <button class="px-4 py-1.5 rounded-lg bg-amber-500 text-stone-900 text-xs font-bold" onclick="toggleDarkMode()">Toggle Light/Dark</button>
+            </div>
+            <div>
+              <div class="text-sm font-semibold mb-2">Accent Color</div>
+              <div class="flex gap-3">
+                ${[['#f59e0b','Amber'],['#22c55e','Leaf'],['#ef4444','Colony Red'],['#38bdf8','Sky']].map(([c,n]) =>
+                  `<button class="w-8 h-8 rounded-full border-2 border-white shadow" style="background:${c}" title="${n}" onclick="setAccent('${c}')"></button>`
+                ).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (tab === 'wallpaper') {
+        content = `
+          <h3 class="text-base font-bold mb-3">Wallpaper</h3>
+          <div class="grid grid-cols-2 gap-3">
+            ${[['wp-amber','Amber Anthill'],['wp-forest','Forest Floor'],['wp-colony','Colony Hex'],['wp-dawn','Golden Dawn']].map(([cls,name]) =>
+              `<div class="cursor-pointer rounded-xl overflow-hidden border-2 border-amber-500/30 hover:border-amber-400" onclick="setWallpaper('${cls}')">
+                <div class="h-24 ${cls}"></div>
+                <div class="text-xs font-medium p-2 text-center" style="background: var(--card-bg);">${name}</div>
+              </div>`
+            ).join('')}
+          </div>`;
+      } else if (tab === 'dock') {
+        content = `
+          <h3 class="text-base font-bold mb-3">Dock & Taskbar</h3>
+          <div class="p-4 rounded-xl border border-amber-500/20 space-y-4 text-xs" style="background: var(--card-bg);">
+            <div>
+              <label class="font-semibold block mb-1">Dock Size</label>
+              <input type="range" min="0.8" max="1.25" step="0.05" value="1" class="w-full accent-amber-500" oninput="document.documentElement.style.setProperty('--dock-scale', this.value)" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">Auto-hide Dock</span>
+              <input type="checkbox" class="accent-amber-500 w-4 h-4" onchange="document.getElementById('dock-container').classList.toggle('autohide', this.checked)" />
+            </div>
+          </div>`;
+      } else {
+        content = `
+          <div class="text-center py-6">
+            <div class="text-6xl mb-2">🐜</div>
+            <h3 class="text-xl font-bold">AntOS 2.6</h3>
+            <div class="text-xs opacity-65 mb-4">GoldenQueen Edition</div>
+            <div class="max-w-xs mx-auto text-xs p-3 rounded-xl border border-amber-500/20 space-y-1 text-left" style="background: var(--card-bg);">
+              <div class="flex justify-between"><span>Kernel</span><span>Darwin Colony 2.6.0</span></div>
+              <div class="flex justify-between"><span>Chip</span><span>Queen M4-Colony</span></div>
+              <div class="flex justify-between"><span>Memory</span><span>16 GB Unified</span></div>
+            </div>
+          </div>`;
+      }
+      body.innerHTML = `
+        <div class="flex h-full">
+          <div class="w-44 shrink-0 p-2.5 border-r border-amber-900/15" style="background: var(--sidebar-bg);">
+            ${tabs.map(t => `<div class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs cursor-pointer mb-1 ${tab===t.id ? 'bg-amber-500/25 font-bold' : 'hover:bg-black/5'}" onclick="renderSettings('${winId}', '${t.id}')"><span>${t.icon}</span><span>${t.label}</span></div>`).join('')}
+          </div>
+          <div class="flex-1 p-5 overflow-y-auto">${content}</div>
+        </div>
+      `;
+    }
+
+    function toggleDarkMode() { document.body.classList.toggle('dark-mode'); }
+    function setAccent(color) { document.documentElement.style.setProperty('--accent', color); }
+    function setWallpaper(cls) { document.getElementById('desktop').className = cls; }
+
+    /*************************************************************************
+     * 9. MENUS, SPOTLIGHT, CLOCK & SHORTCUTS
+     *************************************************************************/
+    function toggleMenu(id, e) {
+      e.stopPropagation();
+      const el = document.getElementById(id);
+      const isOpen = el.classList.contains('open');
+      closeMenus();
+      if (!isOpen) el.classList.add('open');
+    }
+    function closeMenus() { document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('open')); }
+    window.addEventListener('click', closeMenus);
+
+    function openSpotlight() {
+      const ov = document.getElementById('spotlight-overlay');
+      ov.style.display = 'flex';
+      const inp = document.getElementById('spotlight-input');
+      inp.value = '';
+      inp.focus();
+      renderSpotlight('');
+    }
+    function closeSpotlight() { document.getElementById('spotlight-overlay').style.display = 'none'; }
+    function renderSpotlight(q) {
+      const box = document.getElementById('spotlight-results');
+      const query = q.toLowerCase();
+      const apps = Object.entries(appMeta).filter(([k]) => k !== 'viewer').map(([id, m]) => ({ label: m.title, sub: 'Application', act: `openApp('${id}'); closeSpotlight();` }));
+      const files = Object.keys(vfs).filter(p => vfs[p].type === 'file').map(p => ({ label: p.split('/').pop(), sub: p, act: `openApp('viewer', {path:'${p}', title:'${p.split('/').pop()}'}); closeSpotlight();` }));
+      const hits = [...apps, ...files].filter(i => i.label.toLowerCase().includes(query) || i.sub.toLowerCase().includes(query)).slice(0, 8);
+      box.innerHTML = hits.map(h => `<div class="px-3 py-2 rounded-lg hover:bg-amber-500 hover:text-stone-900 cursor-pointer flex justify-between items-center text-xs" onclick="${h.act}"><span class="font-semibold">${h.label}</span><span class="opacity-65 truncate ml-3">${h.sub}</span></div>`).join('') || `<div class="p-3 text-xs opacity-60 text-center">No results</div>`;
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === 'k' || e.key === ' ')) {
+        e.preventDefault();
+        openSpotlight();
+      } else if (e.key === 'Escape') {
+        closeSpotlight();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'w') {
+        const focused = Object.entries(windows).find(([, w]) => w.el.classList.contains('focused'));
+        if (focused) { e.preventDefault(); closeWindow(focused[0]); }
+      }
+    });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '  ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Boot Sequence
+    window.addEventListener('load', () => {
+      setTimeout(() => { document.getElementById('boot-fill').style.width = '100%'; }, 100);
+      setTimeout(() => {
+        document.getElementById('boot-screen').classList.add('hidden');
+        showToast('Welcome to AntOS 2.6! Press Cmd+K for Spotlight.');
+        openApp('finder', { path: '/Users/ant' });
+      }, 1300);
+    });
+  </script>
+</body>
+</html>
